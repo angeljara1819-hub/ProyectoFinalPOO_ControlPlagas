@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlagaControl · Panel</title>
+<style>
+  :root { --fondo:#f4f6f3; --tarjeta:#fff; --texto:#1d2a22; --suave:#5d6b62; --verde:#2f7d4f; --rojo:#b3261e; --ambar:#a15c00; --borde:#dde3dc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--fondo); color:var(--texto); }
+  header { background:var(--verde); color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { margin:0; font-size:20px; }
+  header small { opacity:.85; }
+  main { max-width:1200px; margin:0 auto; padding:20px; display:grid; gap:20px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; }
+  .kpi { background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; padding:14px; }
+  .kpi .valor { font-size:24px; font-weight:700; }
+  .kpi .etq { color:var(--suave); font-size:13px; }
+  section { overflow-x:auto; background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; padding:16px; }
+  section h2 { margin:0 0 10px; font-size:16px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--borde); }
+  th { color:var(--suave); font-weight:600; }
+  .dos { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:800px){ .dos { grid-template-columns:1fr; } }
+  form { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; align-items:end; }
+  label { font-size:12px; color:var(--suave); display:grid; gap:4px; }
+  input, select, button { font:inherit; padding:7px 8px; border:1px solid var(--borde); border-radius:6px; }
+  button { background:var(--verde); color:#fff; border:none; cursor:pointer; }
+  td { white-space:nowrap; }
+  .chip { white-space:nowrap; padding:2px 8px; border-radius:99px; font-size:12px; background:#e8f1eb; }
+  .chip.reponer, .chip.no { background:#fdecea; color:var(--rojo); }
+  .chip.agotado { background:var(--rojo); color:#fff; }
+  .chip.pend { background:#fff4e0; color:var(--ambar); }
+  #mensaje { min-height:0; font-size:14px; }
+  #mensaje.error { color:var(--rojo); } #mensaje.ok { color:var(--verde); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>PlagaControl</h1><small>Gestión de servicios de control de plagas</small></div>
+  <small id="hora"></small>
+</header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div id="mensaje"></div>
+
+  <section>
+    <h2>Programar servicio</h2>
+    <form id="formServicio">
+      <label>Cliente<select name="id_cliente" id="selCliente"></select></label>
+      <label>Tipo<select name="tipo" id="selTipo"></select></label>
+      <label>Fecha<input name="fecha" type="date" required></label>
+      <label>Área (m²)<input name="area_m2" type="number" min="1" step="any" required></label>
+      <label>Técnico<select name="id_tecnico" id="selTecnico"></select></label>
+      <button>Programar</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Órdenes de servicio</h2>
+    <table><thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Cliente</th><th>m²</th><th>Costo</th><th>Técnico</th><th>Estado</th></tr></thead><tbody id="tServicios"></tbody></table>
+  </section>
+
+  <div class="dos">
+    <section>
+      <h2>Inventario de productos</h2>
+      <table><thead><tr><th>#</th><th>Producto</th><th>Stock</th><th>Mínimo</th><th>Nivel</th></tr></thead><tbody id="tProductos"></tbody></table>
+      <h2 style="margin-top:14px">Registrar consumo</h2>
+      <form id="formConsumo">
+        <label>Producto<select name="id" id="selProducto"></select></label>
+        <label>Cantidad<input name="cantidad" type="number" min="0.01" step="any" required></label>
+        <button>Registrar</button>
+      </form>
+    </section>
+    <section>
+      <h2>Inspecciones e informes</h2>
+      <table><thead><tr><th>#</th><th>Visita</th><th>Cliente</th><th>Resultado</th><th>Informe</th></tr></thead><tbody id="tInspecciones"></tbody></table>
+    </section>
+  </div>
+
+  <div class="dos">
+    <section>
+      <h2>Clientes</h2>
+      <table><thead><tr><th>#</th><th>Nombre</th><th>Tipo</th><th>Teléfono</th></tr></thead><tbody id="tClientes"></tbody></table>
+    </section>
+    <section>
+      <h2>Alertas de desabastecimiento</h2>
+      <table><thead><tr><th>Hora</th><th>Producto</th><th>Stock</th><th>Nivel</th></tr></thead><tbody id="tAlertas"></tbody></table>
+    </section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
