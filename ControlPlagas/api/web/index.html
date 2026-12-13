@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlagaControl · Panel</title>
+<style>
+  :root { --fondo:#f4f6f3; --tarjeta:#fff; --texto:#1d2a22; --suave:#5d6b62; --verde:#2f7d4f; --rojo:#b3261e; --ambar:#a15c00; --borde:#dde3dc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--fondo); color:var(--texto); }
+  header { background:var(--verde); color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { margin:0; font-size:20px; }
+  header small { opacity:.85; }
+  main { max-width:1200px; margin:0 auto; padding:20px; display:grid; gap:20px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; }
+  .kpi { background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; padding:14px; }
+  .kpi .valor { font-size:24px; font-weight:700; }
+  .kpi .etq { color:var(--suave); font-size:13px; }
+  section { overflow-x:auto; background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; padding:16px; }
+  section h2 { margin:0 0 10px; font-size:16px; }
+  h3 { margin:0 0 8px; font-size:14px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--borde); }
+  td { white-space:nowrap; }
+  th { color:var(--suave); font-weight:600; }
+  .dos { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:800px){ .dos { grid-template-columns:1fr; } }
+  form { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; align-items:end; }
+  label { font-size:12px; color:var(--suave); display:grid; gap:4px; min-width:0; }
+  label input, label select { width:100%; min-width:0; }
+  input, select, button { font:inherit; padding:7px 8px; border:1px solid var(--borde); border-radius:6px; }
+  button { background:var(--verde); color:#fff; border:none; cursor:pointer; }
+  button.peligro { background:var(--rojo); }
+  .chip { white-space:nowrap; padding:2px 8px; border-radius:99px; font-size:12px; background:#e8f1eb; }
+  .chip.reponer, .chip.no, .chip.inactivo { background:#fdecea; color:var(--rojo); }
+  .chip.agotado { background:var(--rojo); color:#fff; }
+  .chip.pend { background:#fff4e0; color:var(--ambar); }
+  .pestanas { display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--borde); padding-bottom:10px; margin-bottom:12px; }
+  .pestanas button { background:#eef2ed; color:var(--texto); }
+  .pestanas button.activa { background:var(--verde); color:#fff; }
+  .panel-op { display:none; gap:18px; }
+  .panel-op.activa { display:grid; }
+  .op { border:1px solid var(--borde); border-radius:8px; padding:12px; }
+  #mensaje { min-height:0; font-size:14px; margin-bottom:10px; }
+  #mensaje.error { color:var(--rojo); } #mensaje.ok { color:var(--verde); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>PlagaControl</h1><small>Gestión de servicios de control de plagas</small></div>
+  <small id="hora"></small>
+</header>
+<main>
+  <div class="kpis" id="kpis"></div>
+
+  <section>
+    <h2>Operaciones</h2>
+    <div class="pestanas" id="pestanas">
+      <button type="button" data-pestana="opClientes" class="activa">Clientes</button>
+      <button type="button" data-pestana="opTecnicos">Técnicos</button>
+      <button type="button" data-pestana="opServicios">Servicios</button>
+      <button type="button" data-pestana="opInventario">Inventario</button>
+      <button type="button" data-pestana="opInspecciones">Inspecciones</button>
+    </div>
+    <div id="mensaje"></div>
+
+    <!-- CLIENTES -->
+    <div class="panel-op activa" id="opClientes">
+      <div class="op"><h3>Registrar cliente</h3>
+        <form data-accion="registrarCliente">
+          <label>Nombre o razón social<input name="nombre" required maxlength="200"></label>
+          <label>RUC (13 dígitos)<input name="ruc" required inputmode="numeric" maxlength="13"></label>
+          <label>Teléfono<input name="telefono" required inputmode="numeric" maxlength="10"></label>
+          <label>Dirección<input name="direccion" required maxlength="200"></label>
+          <label>Tipo<select name="tipo"><option>residencial</option><option>comercial</option><option>industrial</option></select></label>
+          <button>Registrar</button>
+        </form>
+      </div>
+      <div class="op"><h3>Actualizar contacto</h3>
+        <form data-accion="actualizarCliente">
+          <label>Cliente<select name="id" data-lista="clientes"></select></label>
+          <label>Teléfono nuevo<input name="telefono" inputmode="numeric" maxlength="10" placeholder="vacío = sin cambio"></label>
+          <label>Dirección nueva<input name="direccion" maxlength="200" placeholder="vacío = sin cambio"></label>
+          <button>Actualizar</button>
+        </form>
+      </div>
+      <div class="op"><h3>Dar de baja a un cliente</h3>
+        <form data-accion="eliminarCliente">
+          <label>Cliente<select name="id" data-lista="clientes"></select></label>
+          <button class="peligro">Eliminar</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- TÉCNICOS -->
+    <div class="panel-op" id="opTecnicos">
+      <div class="op"><h3>Registrar técnico</h3>
+        <form data-accion="registrarTecnico">
+          <label>Nombre completo<input name="nombre" required maxlength="200"></label>
+          <label>Cédula (10 dígitos)<input name="cedula" required inputmode="numeric" maxlength="10"></label>
+          <label>Especialidad<select name="especialidad"><option>rastreros</option><option>voladores</option><option>roedores</option><option>general</option></select></label>
+          <button>Registrar</button>
+        </form>
+      </div>
+      <div class="op"><h3>Activar o desactivar</h3>
+        <form data-accion="estadoTecnico">
+          <label>Técnico<select name="id" data-lista="tecnicos"></select></label>
+          <label>Estado<select name="activo"><option value="true">Activo</option><option value="false">Inactivo</option></select></label>
+          <button>Guardar</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- SERVICIOS -->
+    <div class="panel-op" id="opServicios">
+      <div class="op"><h3>Programar servicio</h3>
+        <form data-accion="programarServicio">
+          <label>Cliente<select name="id_cliente" data-lista="clientes"></select></label>
+          <label>Tipo<select name="tipo" data-lista="tipos"></select></label>
+          <label>Fecha<input name="fecha" type="date" required></label>
+          <label>Área (m²)<input name="area_m2" type="number" min="1" step="any" required></label>
+          <label>Técnico<select name="id_tecnico" data-lista="tecnicosActivos" data-vacio="Sin asignar"></select></label>
+          <button>Programar</button>
+        </form>
+      </div>
+      <div class="op"><h3>Cotizar sin programar</h3>
+        <form data-accion="cotizar">
+          <label>Tipo<select name="tipo" data-lista="tipos"></select></label>
+          <label>Área (m²)<input name="m2" type="number" min="1" step="any" required></label>
+          <button>Cotizar</button>
+        </form>
+      </div>
+      <div class="op"><h3>Asignar técnico</h3>
+        <form data-accion="asignarTecnico">
+          <label>Servicio programado<select name="id" data-lista="serviciosProgramados"></select></label>
+          <label>Técnico<select name="id_tecnico" data-lista="tecnicosActivos"></select></label>
+          <button>Asignar</button>
+        </form>
+      </div>
+      <div class="op"><h3>Cambiar estado</h3>
+        <form data-accion="estadoServicio">
+          <label>Servicio<select name="id" data-lista="serviciosAbiertos"></select></label>
+          <label>Nuevo estado<select name="estado"><option>en curso</option><option>finalizado</option><option>cancelado</option></select></label>
+          <button>Cambiar</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- INVENTARIO -->
+    <div class="panel-op" id="opInventario">
+      <div class="op"><h3>Registrar producto nuevo</h3>
+        <form data-accion="registrarProducto">
+          <label>Nombre<input name="nombre" required maxlength="200"></label>
+          <label>Registro sanitario<input name="registro_sanitario" required maxlength="200"></label>
+          <label>Unidad<select name="unidad"><option>litros</option><option>kg</option><option>unidades</option></select></label>
+          <label>Stock inicial<input name="stock_inicial" type="number" min="0" step="any" required></label>
+          <label>Stock mínimo<input name="stock_minimo" type="number" min="0" step="any" required></label>
+          <button>Registrar</button>
+        </form>
+      </div>
+      <div class="op"><h3>Movimiento de stock</h3>
+        <form data-accion="movimientoStock">
+          <label>Producto<select name="id" data-lista="productos"></select></label>
+          <label>Movimiento<select name="tipo">
+            <option value="ingresos">Compra (ingreso)</option>
+            <option value="consumos">Consumo en servicio</option>
+          </select></label>
+          <label>Cantidad<input name="cantidad" type="number" min="0.01" step="any" required></label>
+          <button>Registrar</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- INSPECCIONES -->
+    <div class="panel-op" id="opInspecciones">
+      <div class="op"><h3>Programar inspección</h3>
+        <form data-accion="programarInspeccion">
+          <label>Cliente<select name="id_cliente" data-lista="clientes"></select></label>
+          <label>Fecha de visita<input name="fecha_visita" type="date" required></label>
+          <button>Programar</button>
+        </form>
+      </div>
+      <div class="op"><h3>Registrar resultado de la visita</h3>
+        <form data-accion="resultadoInspeccion">
+          <label>Inspección programada<select name="id" data-lista="inspProgramadas"></select></label>
+          <label>Resultado<select name="conforme"><option value="true">Conforme</option><option value="false">No conforme</option></select></label>
+          <label>Hallazgos<input name="hallazgos" maxlength="200" placeholder="obligatorio si no es conforme"></label>
+          <button>Registrar</button>
+        </form>
+      </div>
+      <div class="op"><h3>Registrar entrega del informe técnico</h3>
+        <form data-accion="informeInspeccion">
+          <label>Inspección con informe pendiente<select name="id" data-lista="inspPendientes"></select></label>
+          <label>Fecha de entrega<input name="fecha_entrega" type="date" required></label>
+          <button>Registrar</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Órdenes de servicio</h2>
+    <table><thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Cliente</th><th>m²</th><th>Costo</th><th>Técnico</th><th>Estado</th></tr></thead><tbody id="tServicios"></tbody></table>
+  </section>
+
+  <div class="dos">
+    <section>
+      <h2>Clientes</h2>
+      <table><thead><tr><th>#</th><th>Nombre</th><th>RUC</th><th>Tipo</th><th>Teléfono</th></tr></thead><tbody id="tClientes"></tbody></table>
+    </section>
+    <section>
+      <h2>Técnicos</h2>
+      <table><thead><tr><th>#</th><th>Nombre</th><th>Cédula</th><th>Especialidad</th><th>Estado</th></tr></thead><tbody id="tTecnicos"></tbody></table>
+    </section>
+  </div>
+
+  <div class="dos">
+    <section>
+      <h2>Inventario de productos</h2>
+      <table><thead><tr><th>#</th><th>Producto</th><th>Stock</th><th>Mínimo</th><th>Nivel</th></tr></thead><tbody id="tProductos"></tbody></table>
+    </section>
+    <section>
+      <h2>Alertas de desabastecimiento</h2>
+      <table><thead><tr><th>Hora</th><th>Producto</th><th>Stock</th><th>Nivel</th></tr></thead><tbody id="tAlertas"></tbody></table>
+    </section>
+  </div>
+
+  <section>
+    <h2>Inspecciones e informes</h2>
+    <table><thead><tr><th>#</th><th>Visita</th><th>Cliente</th><th>Resultado</th><th>Hallazgos</th><th>Informe</th></tr></thead><tbody id="tInspecciones"></tbody></table>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
